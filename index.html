@@ -53,7 +53,7 @@ body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
   font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
   font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
 .num{font-variant-numeric:tabular-nums}
-.wrap{max-width:520px;margin:0 auto;padding:18px 18px 40px}
+.wrap{max-width:520px;margin:0 auto;padding:18px 18px calc(100px + env(safe-area-inset-bottom,0px));overflow-x:clip;position:relative}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:22px;margin:0;letter-spacing:.02em}
 .year{display:flex;align-items:center;gap:2px}
@@ -63,7 +63,7 @@ h1{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:22px;
 #yearLab{font-weight:700;white-space:nowrap}
 header{flex-wrap:nowrap}
 h1{white-space:nowrap;flex-shrink:0}
-.year{flex:0 1 auto;min-width:0}
+.year{flex:0 1 auto;min-width:0;margin-left:auto}
 @media (max-width:440px){ .today{display:none !important} }
 
 .hero{margin:22px 0 18px;padding:22px 20px 18px;background:var(--hero);color:var(--hero-ink);box-shadow:0 0 0 1px var(--hero-edge) inset;border-radius:20px 20px 20px 4px;position:relative;overflow:hidden}
@@ -74,13 +74,15 @@ h1{white-space:nowrap;flex-shrink:0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px;position:relative;z-index:1}
 .stats b{display:block;font-size:16px;font-weight:700;margin-top:1px}
 
-.period{display:grid;grid-template-columns:repeat(3,1fr);gap:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;margin:0 0 18px;overflow:hidden}
+.period{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--paper);border:1px solid var(--line);border-radius:16px;margin:0 0 18px;overflow:hidden}
 .period > div{padding:12px 12px 10px;border-left:1px solid var(--line)}
 .period > div:first-child{border-left:0;background:color-mix(in srgb,var(--mark) 16%,var(--paper))}
 .period h3{margin:0 0 6px;font-size:13px;font-weight:700}
 .period dl{margin:0;display:grid;gap:3px;font-size:12px;color:var(--muted)}
-.period dl div{display:flex;justify-content:space-between;gap:4px}
-.period dd{margin:0;color:var(--ink);font-weight:500}
+/* 一行放不下时，数字整个换到下一行靠右，标签不拆开 */
+.period dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 4px}
+.period dt{white-space:nowrap}
+.period dd{margin:0 0 0 auto;white-space:nowrap;color:var(--ink);font-weight:500}
 .cmp{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:14px;position:relative;z-index:1;opacity:.92}
 .cmp b{font-weight:700}
 .edit{all:unset;cursor:pointer;position:relative;z-index:1;margin-top:14px;display:inline-block;padding:7px 14px;border-radius:999px;background:var(--mark);color:#14302A;font-weight:700;font-size:14px}
@@ -182,19 +184,35 @@ tr[data-m]{cursor:pointer}
 @media (max-width:440px){ footer.bk{flex-direction:column;gap:10px} .bkbtns{justify-content:flex-start;gap:18px} }
 #lastBk.warn{color:var(--exp)}
 /* 模式切换 */
-.modewrap{position:relative;flex-shrink:0}
-.modebtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;font-size:21px;white-space:nowrap;padding:4px 2px;border-radius:8px}
-.modebtn .caret{font-family:inherit;font-size:12px;color:var(--muted);font-weight:400}
-.modebtn:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
-.modemenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:6px;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.16)}
-.modemenu[hidden]{display:none}
-.modemenu button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;font-weight:700}
-.modemenu button small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-.modemenu button[aria-checked="true"]{background:color-mix(in srgb,var(--mark) 20%,transparent)}
-.modemenu button:hover{background:var(--bg)}
-.modemenu button:focus-visible{outline:2px solid var(--mark)}
+.dock{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) scale(.78);z-index:5;box-sizing:border-box;
+  width:min(216px,calc(100vw - 172px));height:52px;padding:4px;display:grid;grid-template-columns:1fr 1fr;border-radius:999px;
+  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--glass-edge);box-shadow:0 8px 24px rgba(0,0,0,.2);
+  --p:1;transition:transform .34s cubic-bezier(.2,1.1,.35,1);touch-action:none;cursor:pointer}
+/* 平时缩小；手指按住、滑动时放大，松手后再缩回去。外面多留一圈看不见的点击范围 */
+.dock.live,.dock:has(button:focus-visible){transform:translateX(-50%)}
+.dock::after{content:"";position:absolute;inset:-8px;border-radius:999px;z-index:-1}
+/* 滑块是一层反色的标签，只露出滑块那一块：字走到哪里都看得清 */
+.dockhi{position:absolute;inset:4px;display:grid;grid-template-columns:1fr 1fr;background:var(--solid);color:var(--on-solid);pointer-events:none;font-size:15px;font-weight:700;white-space:nowrap;
+  clip-path:inset(var(--cy,0px) calc((1 - var(--p)) * 50% - var(--cx,0px)) var(--cy,0px) calc(var(--p) * 50% - var(--cx,0px)) round 999px)}
+.dockhi span{display:grid;place-items:center;min-width:0}
+.dock button{all:unset;cursor:pointer;position:relative;display:grid;place-items:center;min-width:0;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap;color:var(--ink);
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.dock button:focus-visible{outline:2px solid var(--mark);outline-offset:1px}
+/* 左右滑动时，另一边的页面贴在旁边一起走（flow-root：两页顶部的留白算法一样，到位时不会上下跳） */
+#txMode,#monthMode{display:flow-root}
+.peek{position:absolute;left:18px;right:18px}
+.sliding{will-change:transform,opacity}
+#modeLab{display:grid}
+#modeLab span{grid-area:1/1;will-change:transform,opacity}
+body.swiping{-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion: reduce){.dock{transition:none}}
+.edit.ghost{background:rgba(255,255,255,.12);color:var(--hero-ink);margin-left:8px;font-weight:500}
+.lock-note button{all:unset;cursor:pointer;display:block;margin-top:6px;padding:4px 0;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.lock-note button[hidden]{display:none}
+.lock-note button:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
 .year button{width:26px}
-@media (max-width:380px){ .year button.pick{padding:0 9px;gap:4px} #yearLab{font-size:15px} .modebtn{font-size:19px} }
+@media (max-width:380px){ .year button.pick{padding:0 9px;gap:4px} #yearLab{font-size:15px} h1{font-size:19px} }
 /* 单笔账本 */
 #txMode[hidden],#monthMode[hidden]{display:none}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
@@ -224,7 +242,8 @@ tr[data-m]{cursor:pointer}
 .chiptools{display:flex;justify-content:flex-end;padding-bottom:6px}
 .chiptools button[hidden]{display:none}
 .chiptools button{all:unset;cursor:pointer;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
-.big-amt{font-size:28px !important;font-weight:700}
+.field input.big-amt{font-size:28px;font-weight:700}
+.field.amt{grid-template-columns:auto 1fr}
 .fieldbtn{all:unset;cursor:pointer;box-sizing:border-box;height:44px;width:100%;white-space:nowrap;overflow:hidden;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px}
 .fieldbtn .caret{font-size:12px;color:var(--muted)}
 .fieldbtn:focus-visible{outline:2px solid var(--mark);outline-offset:0}
@@ -242,7 +261,7 @@ tr[data-m]{cursor:pointer}
 #xModeRow[hidden],#xMode[hidden],#xSingle[hidden],#xBatch[hidden]{display:none}
 .bwrap{overflow-x:auto;margin:0 -20px;padding:0 20px 2px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
 .bwrap::-webkit-scrollbar{display:none}
-.bhead,.brow{display:grid;grid-template-columns:104px 108px 124px minmax(120px,1fr) 30px;gap:6px;min-width:512px;align-items:center}
+.bhead,.brow{display:grid;grid-template-columns:124px 108px 124px minmax(120px,1fr) 30px;gap:6px;min-width:532px;align-items:center}
 .bhead > :first-child,.brow > .bAmtCell{position:sticky;left:0;z-index:2;padding-left:20px;background:var(--paper)}
 .brow > .bAmtCell{box-shadow:6px 0 8px -8px rgba(0,0,0,.25)}
 .bAmtCell input{width:100%}
@@ -473,9 +492,10 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums;transition:transform .08s,background .08s}
 .kgrid button.down{background:color-mix(in srgb,var(--line) 85%,transparent);transform:scale(.96)}
 .kgrid .kfn{font-size:24px;background:color-mix(in srgb,var(--line) 50%,transparent)}
-.kgrid .kdot{font-size:34px;line-height:1;padding-bottom:10px;box-sizing:border-box}
 .kgrid button:focus-visible{outline:2px solid var(--mark)}
 [data-kp]{caret-color:transparent;cursor:pointer}
+.kfocus::placeholder{color:var(--ink);opacity:.55}
+.field input.kfresh,.brow input.kfresh{background:color-mix(in srgb,var(--mark) 30%,var(--paper))}
 .kfocus{outline:2px solid var(--mark) !important;outline-offset:0;border-color:transparent !important;animation:kcaret 1.06s step-end infinite}
 @keyframes kcaret{0%{box-shadow:inset -12px 0 0 -10px var(--mark)}50%{box-shadow:none}}
 @media (prefers-reduced-motion: reduce){.kfocus{animation:none;box-shadow:inset -12px 0 0 -10px var(--mark)}.kpad{transition:none}}
@@ -539,13 +559,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
 <div class="wrap">
   <header>
     <button class="menubtn" id="menuBtn" aria-label="打开菜单" aria-controls="drawer" aria-expanded="false"><span></span><span></span><span></span></button>
-    <div class="modewrap">
-      <button class="modebtn" id="modeBtn" aria-haspopup="menu" aria-expanded="false"><span id="modeLab">月账本</span><span class="caret">▾</span></button>
-      <div class="modemenu" id="modeMenu" role="menu" hidden>
-        <button role="menuitemradio" data-mode="m" aria-checked="true">月账本<small>每月填一次总数</small></button>
-        <button role="menuitemradio" data-mode="t" aria-checked="false">单笔账本<small>逐笔记收支，自动汇总</small></button>
-      </div>
-    </div>
+    <h1 id="modeLab"><span data-mode="t">单笔账本</span><span data-mode="m">总览</span></h1>
     <div class="year">
       <button class="today" id="todayBtn" hidden>回到本月</button>
       <button id="prevM" aria-label="上个月">‹</button>
@@ -613,11 +627,11 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
         <div>支出<b class="num" id="tExp"></b></div>
         <div>能力收入<b class="num" id="tAb"></b></div>
       </div>
-      <button class="edit" id="tAddBtn">记一笔</button>
+      <button class="edit" id="tAddBtn">记一笔</button><button class="edit ghost" id="tNetBtn">填存款和欠款</button>
     </section>
     <div class="card cats" id="tCats"></div>
     <div class="card" id="tList"></div>
-    <p class="hint">单笔记录会自动汇总成月账本里这个月的收入、支出和能力收入，独秀指数也会跟着更新。月底存款、欠款仍在月账本里填。</p>
+    <p class="hint">单笔记录会自动汇总成总览里这个月的收入、支出和能力收入，独秀指数也会跟着更新。月底存款、欠款点上面的「填存款和欠款」。</p>
   </div>
 
 </div>
@@ -626,10 +640,10 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <h2 id="sheetTitle"></h2>
   <p>照着手机记账 App 的月度统计填，空着的项不算。</p>
-  <p class="lock-note" id="lockNote" hidden></p>
-  <div class="field"><label for="fI">本月收入</label><input id="fI" class="num" data-kp readonly inputmode="none" placeholder="0"></div>
+  <div class="lock-note" id="lockNote" hidden><span id="lockTxt"></span><button type="button" id="lockGo">去单笔账本改</button></div>
+  <div class="field"><label for="fI">本月收入</label><input id="fI" class="num" data-kp readonly inputmode="none" placeholder="0.00"></div>
   <div class="field"><label for="fC">能力收入<small>算独秀指数用，自己挣的那部分</small></label><input id="fC" class="num" data-kp readonly inputmode="none" placeholder="可选"></div>
-  <div class="field"><label for="fE">本月支出</label><input id="fE" class="num" data-kp readonly inputmode="none" placeholder="0"></div>
+  <div class="field"><label for="fE">本月支出</label><input id="fE" class="num" data-kp readonly inputmode="none" placeholder="0.00"></div>
   <div class="field"><label for="fA">月底存款<small>所有账户余额加起来</small></label><input id="fA" class="num" data-kp readonly inputmode="none" placeholder="可选"></div>
   <div class="field"><label for="fD">月底欠款<small>信用卡未还、借款等</small></label><input id="fD" class="num" data-kp readonly inputmode="none" placeholder="可选"></div>
   <div class="preview"><span>结余 <b class="num" id="pBal">–</b></span><span>净资产 <b class="num" id="pNet">–</b></span><span>独秀指数 <b class="num" id="pDx">–</b></span></div>
@@ -641,7 +655,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
 <div class="sheet" id="sheet2" role="dialog" aria-modal="true" aria-labelledby="s2Title">
   <h2 id="s2Title">理想生活成本</h2>
   <p>过上你想要的生活，每个月需要多少钱。目标变了就改，从生效月份起按新数算，之前的月份不受影响。</p>
-  <div class="field"><label for="gV">每月金额</label><input id="gV" class="num" data-kp readonly inputmode="none" placeholder="0"></div>
+  <div class="field"><label for="gV">每月金额</label><input id="gV" class="num" data-kp readonly inputmode="none" placeholder="0.00"></div>
   <div class="field"><label for="gFBtn">生效月份<small>从这个月起按新数算</small></label><button type="button" class="fieldbtn num" id="gFBtn" aria-haspopup="dialog"><span id="gFLab"></span><span class="caret">▾</span></button><input type="hidden" id="gF"></div>
   <p id="gHist" style="margin:10px 0 0;font-size:13px"></p>
   <div class="actions">
@@ -687,6 +701,11 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     <button class="btn primary" id="sGo">开始同步</button>
   </div>
 </div>
+<div class="dock" id="dock" role="tablist">
+  <button role="tab" data-mode="t" aria-controls="txMode" aria-selected="false">单笔账本</button>
+  <button role="tab" data-mode="m" aria-controls="monthMode" aria-selected="true">总览</button>
+  <div class="dockhi" aria-hidden="true"><span>单笔账本</span><span>总览</span></div>
+</div>
 <button class="fab" id="fab" aria-label="记一笔" hidden>+</button>
 
 <div class="dshade" id="dshade"></div>
@@ -728,7 +747,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
 
 <div class="sheet" id="sheet6" role="dialog" aria-modal="true" aria-labelledby="s6Title">
   <h2 id="s6Title">新建账本</h2>
-  <p>每个账本的月账本、单笔账本、独秀指数都是独立的。</p>
+  <p>每个账本的单笔账本、总览、独秀指数都是独立的。</p>
   <div class="field"><label for="bName">账本名称</label><input id="bName" maxlength="16" placeholder="比如 旅行账本"></div>
   <div class="actions">
     <button class="btn" id="bDelBtn">取消</button>
@@ -809,7 +828,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     <button role="tab" data-t="e" aria-selected="true">支出</button>
     <button role="tab" data-t="i" aria-selected="false">收入</button>
   </div>
-  <div class="field"><label for="xAmt">金额</label><input id="xAmt" class="num big-amt" data-kp readonly inputmode="none" placeholder="0"></div>
+  <div class="field amt"><label for="xAmt">金额</label><input id="xAmt" class="num big-amt" data-kp readonly inputmode="none" placeholder="0.00"></div>
   <div class="chips" id="xCats"></div>
   <div class="field" id="xCustomRow" hidden><label for="xCustom">其他分类<small>写个名字，下次可直接选</small></label><input id="xCustom" placeholder="比如 理发" maxlength="12"></div>
   <div class="chiptools"><button id="xEditCats">编辑自定义分类</button></div>
@@ -885,7 +904,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
     <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-    <button data-k="." class="kdot" aria-label="小数点">.</button><button data-k="0">0</button><button data-k="del" class="kfn" aria-label="退格，长按清空">⌫</button>
+    <button data-k="00">00</button><button data-k="0">0</button><button data-k="del" class="kfn" aria-label="退格，长按清空">⌫</button>
   </div>
 </div>
 <button class="updbar" id="updBar" hidden>新版本已就绪，点此更新</button>
@@ -903,7 +922,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     const C = {"与": "與", "业": "業", "两": "兩", "个": "個", "为": "爲", "么": "麼", "义": "義", "乐": "樂", "习": "習", "于": "於", "云": "雲", "产": "產", "从": "從", "优": "優", "会": "會", "传": "傳", "体": "體", "余": "餘", "侧": "側", "储": "儲", "关": "關", "内": "內", "写": "寫", "况": "況", "净": "淨", "准": "準", "减": "減", "击": "擊", "则": "則", "刚": "剛", "删": "刪", "别": "別", "动": "動", "势": "勢", "医": "醫", "单": "單", "占": "佔", "压": "壓", "发": "發", "变": "變", "叠": "疊", "台": "臺", "号": "號", "后": "後", "吗": "嗎", "启": "啓", "响": "響", "围": "圍", "图": "圖", "块": "塊", "处": "處", "备": "備", "复": "復", "够": "夠", "头": "頭", "奖": "獎", "娱": "娛", "学": "學", "实": "實", "对": "對", "导": "導", "将": "將", "币": "幣", "带": "帶", "并": "並", "库": "庫", "应": "應", "开": "開", "张": "張", "弹": "彈", "强": "強", "当": "當", "录": "錄", "总": "總", "户": "戶", "择": "擇", "挡": "擋", "挣": "掙", "挤": "擠", "换": "換", "据": "據", "数": "數", "无": "無", "旧": "舊", "时": "時", "显": "顯", "暂": "暫", "机": "機", "权": "權", "条": "條", "来": "來", "标": "標", "栏": "欄", "样": "樣", "检": "檢", "横": "橫", "汇": "匯", "没": "沒", "浅": "淺", "浏": "瀏", "滚": "滾", "点": "點", "独": "獨", "电": "電", "画": "畫", "疗": "療", "盘": "盤", "码": "碼", "确": "確", "礼": "禮", "称": "稱", "竖": "豎", "笔": "筆", "签": "籤", "类": "類", "红": "紅", "约": "約", "纵": "縱", "线": "線", "细": "細", "经": "經", "结": "結", "给": "給", "络": "絡", "统": "統", "继": "繼", "续": "續", "绿": "綠", "编": "編", "网": "網", "职": "職", "联": "聯", "脑": "腦", "范": "範", "获": "獲", "见": "見", "观": "觀", "览": "覽", "计": "計", "认": "認", "让": "讓", "讯": "訊", "记": "記", "许": "許", "设": "設", "访": "訪", "试": "試", "该": "該", "语": "語", "误": "誤", "请": "請", "读": "讀", "调": "調", "败": "敗", "账": "帳", "货": "貨", "购": "購", "贴": "貼", "资": "資", "赶": "趕", "转": "轉", "轮": "輪", "轴": "軸", "轻": "輕", "较": "較", "辑": "輯", "输": "輸", "边": "邊", "过": "過", "还": "還", "这": "這", "进": "進", "连": "連", "选": "選", "邻": "鄰", "里": "裏", "钢": "鋼", "钮": "鈕", "钱": "錢", "销": "銷", "锁": "鎖", "锋": "鋒", "键": "鍵", "长": "長", "闭": "閉", "问": "問", "间": "間", "际": "際", "随": "隨", "页": "頁", "顶": "頂", "项": "項", "须": "須", "预": "預", "额": "額", "饭": "飯", "饮": "飲", "马": "馬", "齐": "齊", "齿": "齒"}, P = [["剪贴板", "剪貼簿"], ["设置", "設定"], ["导出", "匯出"], ["导入", "匯入"], ["默认", "預設"], ["信息", "資訊"], ["文件", "檔案"], ["网络", "網路"], ["设备", "裝置"], ["菜单", "選單"], ["联网", "連網"], ["粘贴", "貼上"], ["支持", "支援"], ["屏幕", "螢幕"], ["撤销", "復原"], ["头像", "頭像"], ["滚轮", "滾輪"], ["令牌", "權杖"], ["备份", "備份"], ["密码", "密碼"], ["加载", "載入"], ["视频", "影片"], ["软件", "軟體"]];
     tr = s => { if(!CJK.test(s)) return s; let o = s; for(const [a,b] of P) if(o.includes(a)) o = o.split(a).join(b); return o.replace(/[\u3400-\u9fff]/g, ch => C[ch] || ch); };
   } else if(LANG === "en" || LANG === "ja"){
-    const en = LANG === "en", li = en ? 0 : 1, D = {"新版本已就绪，点此更新": ["New version ready, tap to update", "新しいバージョンがあります。タップで更新"], "安装到主屏幕": ["Install app", "ホーム画面に追加"], "像 App 一样从桌面图标打开": ["Open it from your home screen like an app", "アプリのようにホーム画面から開けます"], "已安装": ["Installed", "インストールしました"], "添加到主屏幕": ["Add to Home Screen", "ホーム画面に追加"], "点浏览器底部的分享按钮": ["Tap the Share button at the bottom of the browser", "ブラウザ下部の共有ボタンをタップ"], "iPad 上分享按钮在顶部；如果没看到，先点一下地址栏": ["On iPad it's at the top. If you don't see it, tap the address bar first.", "iPadでは上部にあります。見当たらない場合はアドレスバーをタップ"], "往下滑，点「添加到主屏幕」": ["Scroll down and tap “Add to Home Screen”", "下にスクロールして「ホーム画面に追加」をタップ"], "点右上角的「添加」": ["Tap “Add” at the top right", "右上の「追加」をタップ"], "点地址栏右侧的分享按钮": ["Tap the Share button on the right of the address bar", "アドレスバー右の共有ボタンをタップ"], "如果没看到，点右下角「…」再找「分享」": ["If you don't see it, tap “…” at the bottom right, then Share", "見当たらない場合は右下の「…」から「共有」へ"], "点右上角的 ⋮ 菜单": ["Tap the ⋮ menu at the top right", "右上の ⋮ メニューをタップ"], "选「安装」或「添加到主屏幕」": ["Choose “Install” or “Add to Home screen”", "「インストール」または「ホーム画面に追加」を選択"], "按提示确认": ["Confirm when asked", "確認画面で追加"], "在屏幕顶部菜单栏点「文件」": ["In the menu bar, click “File”", "メニューバーの「ファイル」をクリック"], "选「添加到程序坞」": ["Choose “Add to Dock”", "「Dockに追加」を選択"], "Firefox 电脑版不支持安装网页 App": ["Firefox on desktop can't install web apps", "デスクトップ版Firefoxはウェブアプリをインストールできません"], "可以改用 Chrome 或 Edge 打开这个网址，再点「安装到主屏幕」": ["Open this address in Chrome or Edge, then tap Install app", "ChromeかEdgeでこのURLを開き、「ホーム画面に追加」をタップ"], "点浏览器右上角的 ⋮ 或 … 菜单": ["Open the browser's ⋮ or … menu at the top right", "ブラウザ右上の ⋮ または … メニューを開く"], "点浏览器右上角的 ⋮ 菜单": ["Tap the browser's ⋮ menu at the top right", "ブラウザ右上の ⋮ メニューをタップ"], "选「安装应用」或「添加到主屏幕」": ["Choose “Install app” or “Add to Home screen”", "「アプリをインストール」または「ホーム画面に追加」を選択"], "装好后从主屏幕图标打开，就能离线使用，也不会显示浏览器地址栏。": ["Once installed, open it from the home screen icon. It works offline and without the browser bar.", "追加後はホーム画面のアイコンから開くと、オフラインでも使え、ブラウザのバーも表示されません。"], "分享按钮在屏幕最下方": ["The Share button is at the very bottom", "共有ボタンは画面のいちばん下です"], "知道了": ["Got it", "わかりました"], "当前账本": ["Current ledger", "現在の帳簿"], "月账本": ["Monthly", "月次帳簿"], "单笔账本": ["Entries", "明細帳簿"], "每月填一次总数": ["Enter totals once a month", "毎月の合計を1回入力"], "逐笔记收支，自动汇总": ["Log each entry, totals add up", "1件ずつ記録・自動集計"], "打开菜单": ["Open menu", "メニューを開く"], "菜单": ["Menu", "メニュー"], "回到本月": ["This month", "今月へ"], "上个月": ["Previous month", "前の月"], "下个月": ["Next month", "次の月"], "选择年月": ["Choose month", "年月を選択"], "这个月还没填": ["Not filled in yet", "今月は未入力"], "还没有记录": ["No entries yet", "まだ記録なし"], "收入": ["Income", "収入"], "支出": ["Expenses", "支出"], "储蓄率": ["Savings rate", "貯蓄率"], "结余": ["Balance", "収支"], "填写这个月": ["Fill in this month", "今月を入力"], "修改这个月": ["Edit this month", "今月を編集"], "结余较上月": ["Balance vs last month", "収支 前月比"], "较去年同月": ["vs last year", "前年同月比"], "支出较上月": ["Expenses vs last month", "支出 前月比"], "累计统计": ["Running totals", "累計"], "净资产": ["Net worth", "純資産"], "独秀指数": ["Duxiu Index", "独秀指数"], "月数": ["Months", "月数"], "今年至今": ["Year to date", "年初来"], "净资产增减": ["Net worth change", "純資産の増減"], "按月": ["Month", "月別"], "按季度": ["Quarter", "四半期"], "按年": ["Year", "年別"], "1–12 月，点月份可切换": ["Jan–Dec, tap a month to switch", "1〜12月、タップで切替"], "按季度汇总": ["Quarterly totals", "四半期ごとの集計"], "全部年份": ["All years", "すべての年"], "右侧为结余": ["Right: balance", "右側は収支"], "点击填写": ["Tap to fill in", "タップして入力"], "只填了存款": ["Savings only", "貯蓄額のみ"], "暂无记录": ["No records", "記録なし"], "年末净资产": ["Year-end net worth", "年末の純資産"], "季末净资产": ["Quarter-end net worth", "四半期末の純資産"], "点年份可以切换到那一年。": ["Tap a year to switch to it.", "年をタップで切り替えます。"], "设置理想生活成本": ["Set ideal cost of living", "理想の生活費を設定"], "修改理想生活成本": ["Edit ideal cost of living", "理想の生活費を編集"], "独秀指数 = 能力收入（月）÷ 理想生活成本（月）": ["Duxiu Index = earned income (month) ÷ ideal cost of living (month)", "独秀指数 = 稼得収入（月）÷ 理想の生活費（月）"], "能力收入": ["Earned income", "稼得収入"], "先点右上角设置理想生活成本，再在每月填写里填能力收入。": ["First set your ideal cost of living (top right), then add earned income for each month.", "右上で理想の生活費を設定し、毎月の入力で稼得収入を入れてください。"], "（这个月还没填能力收入）": [" (no earned income this month yet)", "（今月の稼得収入は未入力）"], "长期走势": ["Long-term trend", "長期推移"], "独秀指数走势": ["Duxiu Index trend", "独秀指数の推移"], "设置理想生活成本、并填上能力收入后，这里会画出每个月的独秀指数。": ["Set an ideal cost of living and add earned income to see the Duxiu Index for each month here.", "理想の生活費と稼得収入を入れると、ここに毎月の独秀指数が表示されます。"], "左右滑动查看其他月份，点某个月可切换过去。": ["Swipe sideways for other months; tap a month to jump to it.", "左右にスワイプで他の月、タップでその月へ。"], "点某个月可切换过去。": ["Tap a month to jump to it.", "月をタップでその月へ。"], "期间": ["Period", "期間"], "理想成本": ["Ideal cost", "理想費用"], "全年": ["Full year", "通年"], "理想生活成本": ["Ideal cost of living", "理想の生活費"], "过上你想要的生活，每个月需要多少钱。目标变了就改，从生效月份起按新数算，之前的月份不受影响。": ["How much you'd need each month for the life you want. Change it any time: the new amount applies from the effective month, earlier months stay as they were.", "理想の暮らしに毎月いくら必要か。目標が変わったら更新でき、適用月から新しい金額で計算します。それ以前の月は変わりません。"], "每月金额": ["Monthly amount", "毎月の金額"], "生效月份": ["Effective from", "適用開始月"], "从这个月起按新数算": ["New amount from this month", "この月から新しい金額"], "选择生效月份": ["Choose effective month", "適用開始月を選択"], "理想生活成本已保存": ["Ideal cost of living saved", "理想の生活費を保存しました"], "已删除这条设置": ["Setting removed", "設定を削除しました"], "照着手机记账 App 的月度统计填，空着的项不算。": ["Copy the monthly totals from your budgeting app; blank fields are skipped.", "家計簿アプリの月次集計を見て入力。空欄は計算に含めません。"], "本月收入": ["Income this month", "今月の収入"], "本月支出": ["Expenses this month", "今月の支出"], "算独秀指数用，自己挣的那部分": ["For the Duxiu Index: what you earned yourself", "独秀指数用：自分で稼いだ分"], "月底存款": ["Savings at month end", "月末の貯蓄"], "所有账户余额加起来": ["All account balances combined", "全口座の残高合計"], "月底欠款": ["Debt at month end", "月末の借入"], "信用卡未还、借款等": ["Unpaid card balance, loans, etc.", "カード未払い・借入など"], "可选": ["Optional", "任意"], "清空本月": ["Clear month", "今月をクリア"], "保存": ["Save", "保存"], "已保存": ["Saved", "保存しました"], "已清空": ["Cleared", "クリアしました"], "已修改": ["Updated", "更新しました"], "已删除": ["Deleted", "削除しました"], "已记下": ["Saved", "記録しました"], "记一笔": ["Add entry", "記録する"], "修改这笔": ["Edit entry", "記録を編集"], "单笔": ["Single", "1件"], "批量": ["Batch", "まとめて"], "金额": ["Amount", "金額"], "金额 *": ["Amount *", "金額 *"], "其他…": ["Other…", "その他…"], "其他分类": ["Other category", "その他のカテゴリ"], "写个名字，下次可直接选": ["Name it to reuse next time", "名前を付けると次から選べます"], "比如 理发": ["e.g. Haircut", "例：散髪"], "编辑自定义分类": ["Edit custom categories", "カスタムカテゴリを編集"], "完成": ["Done", "完了"], "日期": ["Date", "日付"], "备注": ["Note", "メモ"], "算作能力收入": ["Count as earned income", "稼得収入に含める"], "计入独秀指数的分子": ["Counts toward the Duxiu Index", "独秀指数の分子に入る"], "取消": ["Cancel", "キャンセル"], "删除": ["Delete", "削除"], "分类": ["Category", "カテゴリ"], "删除这一行": ["Delete this row", "この行を削除"], "再加一行": ["Add row", "行を追加"], "只有金额必填；空着金额的行不保存，没选分类的记为「其他」支出。收入是否算能力收入按分类默认设置。": ["Only the amount is required. Rows without an amount are skipped; rows without a category are saved as Other expenses. Whether income counts as earned follows the category default.", "金額のみ必須です。金額が空の行は保存せず、カテゴリ未選択は「その他」の支出になります。収入が稼得収入かはカテゴリの既定に従います。"], "支出分类": ["Expenses by category", "支出のカテゴリ"], "收入分类": ["Income by category", "収入のカテゴリ"], "能力": ["Earned", "稼得"], "单笔记录会自动汇总成月账本里这个月的收入、支出和能力收入，独秀指数也会跟着更新。月底存款、欠款仍在月账本里填。": ["Entries add up automatically into this month's income, expenses and earned income in Monthly, and the Duxiu Index updates too. Month-end savings and debt are still entered in Monthly.", "記録は月次帳簿の今月の収入・支出・稼得収入に自動で集計され、独秀指数も更新されます。月末の貯蓄・借入は月次帳簿で入力します。"], "餐饮": ["Dining", "食費"], "交通": ["Transport", "交通"], "住房": ["Housing", "住居"], "购物": ["Shopping", "買い物"], "日用": ["Household", "日用品"], "娱乐": ["Fun", "娯楽"], "通讯": ["Phone & data", "通信"], "医疗": ["Medical", "医療"], "其他": ["Other", "その他"], "工资": ["Salary", "給与"], "兼职": ["Part-time", "アルバイト"], "副业": ["Side gig", "副業"], "奖学金": ["Scholarship", "奨学金"], "家庭支持": ["Family support", "仕送り"], "投资收益": ["Investment income", "投資収益"], "红包礼金": ["Gifts", "お祝い・贈与"], "其他收入": ["Other income", "その他の収入"], "人情": ["Social", "交際費"], "学习": ["Study", "学習"], "使用中": ["In use", "使用中"], "用到全部": ["Use for all", "すべてに適用"], "选择日期": ["Choose date", "日付を選択"], "表格": ["Calendar", "カレンダー"], "滚轮": ["Wheel", "ホイール"], "今天": ["Today", "今日"], "确定": ["OK", "決定"], "带绿点的月份已有记录": ["Months with a green dot have records", "緑の点がある月は記録あり"], "选择月份": ["Choose month", "月を選択"], "本月": ["This month", "今月"], "上一年": ["Previous year", "前年"], "下一年": ["Next year", "翌年"], "年份": ["Year", "年"], "月份": ["Month", "月"], "年": ["Year", "年"], "月": ["Month", "月"], "日": ["Su", "日"], "一": ["Mo", "月"], "二": ["Tu", "火"], "三": ["We", "水"], "四": ["Th", "木"], "五": ["Fr", "金"], "六": ["Sa", "土"], "收起": ["Hide", "閉じる"], "粘贴": ["Paste", "貼り付け"], "下一项": ["Next", "次へ"], "下一行": ["Next row", "次の行"], "清空": ["Clear", "クリア"], "收起键盘": ["Hide keypad", "キーパッドを閉じる"], "粘贴剪贴板里的金额": ["Paste amount from clipboard", "クリップボードの金額を貼り付け"], "退格，长按清空": ["Backspace, hold to clear", "削除（長押しで全消去）"], "小数点": ["Decimal point", "小数点"], "剪贴板里没有金额": ["No amount found on the clipboard", "クリップボードに金額がありません"], "这个浏览器不支持读取剪贴板，可以长按别处复制后手动输入": ["This browser can't read the clipboard; please type the amount", "このブラウザはクリップボードを読めません。手入力してください"], "没能读取剪贴板，需要允许访问剪贴板": ["Couldn't read the clipboard; please allow clipboard access", "クリップボードを読めませんでした。アクセスを許可してください"], "请填金额": ["Enter an amount", "金額を入力してください"], "请选日期": ["Choose a date", "日付を選んでください"], "至少填一行金额": ["Fill in at least one amount", "1行以上金額を入力してください"], "账本": ["Ledgers", "帳簿"], "新建账本": ["New ledger", "新しい帳簿"], "数据": ["Data", "データ"], "多设备同步": ["Sync across devices", "複数端末で同期"], "数据只保存在这台设备上": ["Stored on this device only", "この端末にのみ保存"], "导出备份": ["Export backup", "バックアップを書き出す"], "导入备份或 CSV": ["Import backup or CSV", "バックアップ/CSVを読み込む"], "导入到对应账本": ["Goes into the matching ledger", "対応する帳簿に読み込み"], "导出 CSV": ["Export CSV", "CSVを書き出す"], "外观": ["Appearance", "外観"], "跟随系统": ["System", "システム"], "浅色": ["Light", "ライト"], "深色": ["Dark", "ダーク"], "设置你的称呼": ["Set your name", "呼び名を設定"], "头像、称呼、个性签名": ["Photo, name, signature", "アイコン・呼び名・サイン"], "设置头像、称呼和个性签名": ["Set photo, name and signature", "アイコン・呼び名・サインを設定"], "还没备份过": ["Never backed up", "まだバックアップなし"], "我的账本": ["My ledger", "マイ帳簿"], "新账本": ["New ledger", "新しい帳簿"], "导入的账本": ["Imported ledger", "読み込んだ帳簿"], "账本设置": ["Ledger settings", "帳簿の設定"], "每个账本的月账本、单笔账本、独秀指数都是独立的。": ["Each ledger has its own Monthly, Entries and Duxiu Index.", "帳簿ごとに月次・明細・独秀指数が独立しています。"], "账本名称": ["Ledger name", "帳簿名"], "比如 旅行账本": ["e.g. Travel", "例：旅行"], "删除账本": ["Delete ledger", "帳簿を削除"], "数据会先用你的同步密码加密，再存进你 GitHub 账号里的私密 Gist。每台设备都填同一个令牌和同一个密码。": ["Your data is encrypted with your sync password, then stored in a secret Gist in your GitHub account. Use the same token and password on every device.", "データは同期パスワードで暗号化してから、GitHubアカウントの非公開Gistに保存します。すべての端末で同じトークンとパスワードを使ってください。"], "GitHub 令牌": ["GitHub token", "GitHubトークン"], "只勾 gist 权限的那个": ["The one with only the gist scope", "gist 権限だけのもの"], "同步密码": ["Sync password", "同期パスワード"], "所有设备一样；忘了就解不开云端数据": ["Same on every device; if you forget it, cloud data can't be decrypted", "全端末で共通。忘れるとクラウドのデータを復号できません"], "至少 6 位": ["At least 6 characters", "6文字以上"], "开始同步": ["Start sync", "同期を開始"], "这台设备已开启同步。记录会在联网时自动上传和拉取，没网时照常使用。": ["Sync is on for this device. Records upload and download automatically when online; offline use works as usual.", "この端末は同期中です。オンライン時に自動でアップロード・取得し、オフラインでも普段通り使えます。"], "立即同步": ["Sync now", "今すぐ同期"], "关闭同步": ["Turn off sync", "同期をオフ"], "同步中…": ["Syncing…", "同期中…"], "没联网，联网后会自动同步": ["Offline; will sync when back online", "オフライン。接続後に自動で同期します"], "令牌失效了，点这里重新设置": ["Token expired; tap here to set it up again", "トークンが無効です。ここで再設定"], "云端数据的同步密码变了，请关闭同步后重新设置": ["The cloud sync password changed; turn sync off and set it up again", "クラウドの同期パスワードが変わりました。同期をオフにして再設定してください"], "这次没同步上，稍后会再试": ["Sync failed this time; will retry soon", "今回は同期できませんでした。後で再試行します"], "请先填 GitHub 令牌": ["Enter your GitHub token first", "先にGitHubトークンを入力してください"], "同步密码至少 6 位": ["Sync password needs at least 6 characters", "同期パスワードは6文字以上です"], "设置同步需要联网": ["You need to be online to set up sync", "同期の設定にはネット接続が必要です"], "正在连接 GitHub…": ["Connecting to GitHub…", "GitHubに接続中…"], "密码和其他设备设的不一样，云端数据解不开": ["Password differs from your other devices; cloud data can't be decrypted", "他の端末とパスワードが違うため、クラウドのデータを復号できません"], "令牌不对，或者没勾 gist 权限": ["Wrong token, or the gist scope isn't checked", "トークンが違うか、gist 権限がありません"], "连不上 GitHub，检查网络后再试": ["Can't reach GitHub; check your connection and retry", "GitHubに接続できません。通信を確認してください"], "同步已开启": ["Sync is on", "同期をオンにしました"], "这台设备已关闭同步": ["Sync turned off on this device", "この端末の同期をオフにしました"], "还没有可备份的数据": ["Nothing to back up yet", "バックアップするデータがありません"], "备份已导出，记得存到 iCloud 或文件里": ["Backup exported. Save it to iCloud or Files.", "書き出しました。iCloudやファイルに保存してください"], "还没有单笔记录": ["No entries yet", "明細記録がありません"], "还没有可导出的记录": ["Nothing to export yet", "書き出す記録がありません"], "不是月账本的备份文件": ["Not a backup from this app", "このアプリのバックアップではありません"], "不是月账本导出的 CSV": ["Not a CSV exported by this app", "このアプリのCSVではありません"], "文件里没有找到数据": ["No data found in the file", "ファイルにデータがありません"], "导入失败，请选月账本导出的文件": ["Import failed; choose a file exported by this app", "読み込みに失敗しました。このアプリの書き出しファイルを選んでください"], "已导入": ["Imported", "読み込みました"], "删除这笔记录？": ["Delete this entry?", "この記録を削除しますか？"], "设置": ["Settings", "設定"], "上传头像": ["Upload photo", "画像をアップロード"], "移除": ["Remove", "削除"], "称呼": ["Name", "呼び名"], "怎么称呼你": ["What should we call you?", "あなたの呼び名"], "个性签名": ["Signature", "サイン"], "还没有签名": ["No signature yet", "サインなし"], "编辑 ›": ["Edit ›", "編集 ›"], "这张图片读不了，换一张试试": ["Can't read this image; try another", "この画像は読み込めません。別の画像を試してください"], "头像和称呼": ["Photo and name", "アイコンと呼び名"], "首页卡片预览": ["Home card preview", "ホームカードのプレビュー"], "签名显示在首页卡片右上角，横着签、斜着签都可以。": ["Your signature appears at the top right of the home card; straight or slanted both work.", "サインはホームカードの右上に表示されます。横書きでも斜めでもOKです。"], "拖动可以随时调整粗细和笔锋，不用重新签。": ["Drag to adjust weight and taper any time; no need to sign again.", "ドラッグで太さと筆圧をいつでも調整できます。"], "这个签名是旧版签的，只能调粗细；重新手写后就能调笔锋。": ["This signature is from an older version, so only weight can be adjusted; sign again to adjust taper.", "旧バージョンのサインのため太さのみ調整できます。書き直すと筆圧も調整できます。"], "粗细": ["Weight", "太さ"], "笔锋": ["Taper", "筆圧"], "笔画粗细": ["Stroke weight", "線の太さ"], "笔锋强弱": ["Taper strength", "筆圧の強さ"], "手写签名": ["Sign by hand", "手書きでサイン"], "重新手写": ["Sign again", "書き直す"], "保存为方案": ["Save as preset", "プリセットに保存"], "清除签名": ["Clear signature", "サインを消去"], "恢复签名": ["Restore signature", "サインを戻す"], "我的签名方案": ["My signature presets", "サインのプリセット"], "写好签名后点「保存为方案」，或在手写板上勾「同时保存为方案」，以后可以一键套用到任何账本。": ["After signing, tap Save as preset (or tick Also save as preset on the pad) to reuse it on any ledger with one tap.", "サイン後に「プリセットに保存」、または手書きパッドで「プリセットにも保存」にチェックすると、どの帳簿にもワンタップで使えます。"], "再点一次确认清除": ["Tap again to clear", "もう一度タップで消去"], "已清除，可以点「恢复签名」找回": ["Cleared. Tap Restore signature to bring it back.", "消去しました。「サインを戻す」で復元できます"], "已恢复": ["Restored", "戻しました"], "已保存为方案": ["Saved as preset", "プリセットに保存しました"], "签名已保存": ["Signature saved", "サインを保存しました"], "签名已保存，并存为方案": ["Signature saved and added to presets", "サインを保存し、プリセットにも追加しました"], "还没写签名": ["Nothing signed yet", "まだサインがありません"], "签在这里": ["Sign here", "ここにサイン"], "同时保存为方案": ["Also save as preset", "プリセットにも保存"], "撤销": ["Undo", "元に戻す"], "清除": ["Clear", "消去"], "确认清除": ["Confirm", "消去する"], "恢复": ["Restore", "戻す"], "手写签名板": ["Signature pad", "サインパッド"], "选择分类": ["Choose category", "カテゴリを選択"], "不选（记为其他支出）": ["None (save as Other expense)", "選ばない（その他の支出）"], "语言": ["Language", "言語"]};
+    const en = LANG === "en", li = en ? 0 : 1, D = {"新版本已就绪，点此更新": ["New version ready, tap to update", "新しいバージョンがあります。タップで更新"], "安装到主屏幕": ["Install app", "ホーム画面に追加"], "像 App 一样从桌面图标打开": ["Open it from your home screen like an app", "アプリのようにホーム画面から開けます"], "已安装": ["Installed", "インストールしました"], "添加到主屏幕": ["Add to Home Screen", "ホーム画面に追加"], "点浏览器底部的分享按钮": ["Tap the Share button at the bottom of the browser", "ブラウザ下部の共有ボタンをタップ"], "iPad 上分享按钮在顶部；如果没看到，先点一下地址栏": ["On iPad it's at the top. If you don't see it, tap the address bar first.", "iPadでは上部にあります。見当たらない場合はアドレスバーをタップ"], "往下滑，点「添加到主屏幕」": ["Scroll down and tap “Add to Home Screen”", "下にスクロールして「ホーム画面に追加」をタップ"], "点右上角的「添加」": ["Tap “Add” at the top right", "右上の「追加」をタップ"], "点地址栏右侧的分享按钮": ["Tap the Share button on the right of the address bar", "アドレスバー右の共有ボタンをタップ"], "如果没看到，点右下角「…」再找「分享」": ["If you don't see it, tap “…” at the bottom right, then Share", "見当たらない場合は右下の「…」から「共有」へ"], "点右上角的 ⋮ 菜单": ["Tap the ⋮ menu at the top right", "右上の ⋮ メニューをタップ"], "选「安装」或「添加到主屏幕」": ["Choose “Install” or “Add to Home screen”", "「インストール」または「ホーム画面に追加」を選択"], "按提示确认": ["Confirm when asked", "確認画面で追加"], "在屏幕顶部菜单栏点「文件」": ["In the menu bar, click “File”", "メニューバーの「ファイル」をクリック"], "选「添加到程序坞」": ["Choose “Add to Dock”", "「Dockに追加」を選択"], "Firefox 电脑版不支持安装网页 App": ["Firefox on desktop can't install web apps", "デスクトップ版Firefoxはウェブアプリをインストールできません"], "可以改用 Chrome 或 Edge 打开这个网址，再点「安装到主屏幕」": ["Open this address in Chrome or Edge, then tap Install app", "ChromeかEdgeでこのURLを開き、「ホーム画面に追加」をタップ"], "点浏览器右上角的 ⋮ 或 … 菜单": ["Open the browser's ⋮ or … menu at the top right", "ブラウザ右上の ⋮ または … メニューを開く"], "点浏览器右上角的 ⋮ 菜单": ["Tap the browser's ⋮ menu at the top right", "ブラウザ右上の ⋮ メニューをタップ"], "选「安装应用」或「添加到主屏幕」": ["Choose “Install app” or “Add to Home screen”", "「アプリをインストール」または「ホーム画面に追加」を選択"], "装好后从主屏幕图标打开，就能离线使用，也不会显示浏览器地址栏。": ["Once installed, open it from the home screen icon. It works offline and without the browser bar.", "追加後はホーム画面のアイコンから開くと、オフラインでも使え、ブラウザのバーも表示されません。"], "分享按钮在屏幕最下方": ["The Share button is at the very bottom", "共有ボタンは画面のいちばん下です"], "知道了": ["Got it", "わかりました"], "当前账本": ["Current ledger", "現在の帳簿"], "月账本": ["Monthly Ledger", "月次帳簿"], "总览": ["Overview", "概要"], "单笔账本": ["Entries", "明細帳簿"], "填存款和欠款": ["Savings & debt", "貯蓄と借入"], "去单笔账本改": ["Edit in Entries", "明細帳簿で変更"], "每月填一次总数": ["Enter totals once a month", "毎月の合計を1回入力"], "逐笔记收支，自动汇总": ["Log each entry, totals add up", "1件ずつ記録・自動集計"], "打开菜单": ["Open menu", "メニューを開く"], "菜单": ["Menu", "メニュー"], "回到本月": ["This month", "今月へ"], "上个月": ["Previous month", "前の月"], "下个月": ["Next month", "次の月"], "选择年月": ["Choose month", "年月を選択"], "这个月还没填": ["Not filled in yet", "今月は未入力"], "还没有记录": ["No entries yet", "まだ記録なし"], "收入": ["Income", "収入"], "支出": ["Expenses", "支出"], "储蓄率": ["Savings rate", "貯蓄率"], "结余": ["Balance", "収支"], "填写这个月": ["Fill in this month", "今月を入力"], "修改这个月": ["Edit this month", "今月を編集"], "结余较上月": ["Balance vs last month", "収支 前月比"], "较去年同月": ["vs last year", "前年同月比"], "支出较上月": ["Expenses vs last month", "支出 前月比"], "累计统计": ["Running totals", "累計"], "净资产": ["Net worth", "純資産"], "独秀指数": ["Duxiu Index", "独秀指数"], "月数": ["Months", "月数"], "今年至今": ["Year to date", "年初来"], "净资产增减": ["Net worth change", "純資産の増減"], "按月": ["Month", "月別"], "按季度": ["Quarter", "四半期"], "按年": ["Year", "年別"], "1–12 月，点月份可切换": ["Jan–Dec, tap a month to switch", "1〜12月、タップで切替"], "按季度汇总": ["Quarterly totals", "四半期ごとの集計"], "全部年份": ["All years", "すべての年"], "右侧为结余": ["Right: balance", "右側は収支"], "点击填写": ["Tap to fill in", "タップして入力"], "只填了存款": ["Savings only", "貯蓄額のみ"], "暂无记录": ["No records", "記録なし"], "年末净资产": ["Year-end net worth", "年末の純資産"], "季末净资产": ["Quarter-end net worth", "四半期末の純資産"], "点年份可以切换到那一年。": ["Tap a year to switch to it.", "年をタップで切り替えます。"], "设置理想生活成本": ["Set ideal cost of living", "理想の生活費を設定"], "修改理想生活成本": ["Edit ideal cost of living", "理想の生活費を編集"], "独秀指数 = 能力收入（月）÷ 理想生活成本（月）": ["Duxiu Index = earned income (month) ÷ ideal cost of living (month)", "独秀指数 = 稼得収入（月）÷ 理想の生活費（月）"], "能力收入": ["Earned income", "稼得収入"], "先点右上角设置理想生活成本，再在每月填写里填能力收入。": ["First set your ideal cost of living (top right), then add earned income for each month.", "右上で理想の生活費を設定し、毎月の入力で稼得収入を入れてください。"], "（这个月还没填能力收入）": [" (no earned income this month yet)", "（今月の稼得収入は未入力）"], "长期走势": ["Long-term trend", "長期推移"], "独秀指数走势": ["Duxiu Index trend", "独秀指数の推移"], "设置理想生活成本、并填上能力收入后，这里会画出每个月的独秀指数。": ["Set an ideal cost of living and add earned income to see the Duxiu Index for each month here.", "理想の生活費と稼得収入を入れると、ここに毎月の独秀指数が表示されます。"], "左右滑动查看其他月份，点某个月可切换过去。": ["Swipe sideways for other months; tap a month to jump to it.", "左右にスワイプで他の月、タップでその月へ。"], "点某个月可切换过去。": ["Tap a month to jump to it.", "月をタップでその月へ。"], "期间": ["Period", "期間"], "理想成本": ["Ideal cost", "理想費用"], "全年": ["Full year", "通年"], "理想生活成本": ["Ideal cost of living", "理想の生活費"], "过上你想要的生活，每个月需要多少钱。目标变了就改，从生效月份起按新数算，之前的月份不受影响。": ["How much you'd need each month for the life you want. Change it any time: the new amount applies from the effective month, earlier months stay as they were.", "理想の暮らしに毎月いくら必要か。目標が変わったら更新でき、適用月から新しい金額で計算します。それ以前の月は変わりません。"], "每月金额": ["Monthly amount", "毎月の金額"], "生效月份": ["Effective from", "適用開始月"], "从这个月起按新数算": ["New amount from this month", "この月から新しい金額"], "选择生效月份": ["Choose effective month", "適用開始月を選択"], "理想生活成本已保存": ["Ideal cost of living saved", "理想の生活費を保存しました"], "已删除这条设置": ["Setting removed", "設定を削除しました"], "照着手机记账 App 的月度统计填，空着的项不算。": ["Copy the monthly totals from your budgeting app; blank fields are skipped.", "家計簿アプリの月次集計を見て入力。空欄は計算に含めません。"], "本月收入": ["Income this month", "今月の収入"], "本月支出": ["Expenses this month", "今月の支出"], "算独秀指数用，自己挣的那部分": ["For the Duxiu Index: what you earned yourself", "独秀指数用：自分で稼いだ分"], "月底存款": ["Savings at month end", "月末の貯蓄"], "所有账户余额加起来": ["All account balances combined", "全口座の残高合計"], "月底欠款": ["Debt at month end", "月末の借入"], "信用卡未还、借款等": ["Unpaid card balance, loans, etc.", "カード未払い・借入など"], "可选": ["Optional", "任意"], "清空本月": ["Clear month", "今月をクリア"], "保存": ["Save", "保存"], "已保存": ["Saved", "保存しました"], "已清空": ["Cleared", "クリアしました"], "已修改": ["Updated", "更新しました"], "已删除": ["Deleted", "削除しました"], "已记下": ["Saved", "記録しました"], "记一笔": ["Add entry", "記録する"], "修改这笔": ["Edit entry", "記録を編集"], "单笔": ["Single", "1件"], "批量": ["Batch", "まとめて"], "金额": ["Amount", "金額"], "金额 *": ["Amount *", "金額 *"], "其他…": ["Other…", "その他…"], "其他分类": ["Other category", "その他のカテゴリ"], "写个名字，下次可直接选": ["Name it to reuse next time", "名前を付けると次から選べます"], "比如 理发": ["e.g. Haircut", "例：散髪"], "编辑自定义分类": ["Edit custom categories", "カスタムカテゴリを編集"], "完成": ["Done", "完了"], "日期": ["Date", "日付"], "备注": ["Note", "メモ"], "算作能力收入": ["Count as earned income", "稼得収入に含める"], "计入独秀指数的分子": ["Counts toward the Duxiu Index", "独秀指数の分子に入る"], "取消": ["Cancel", "キャンセル"], "删除": ["Delete", "削除"], "分类": ["Category", "カテゴリ"], "删除这一行": ["Delete this row", "この行を削除"], "再加一行": ["Add row", "行を追加"], "只有金额必填；空着金额的行不保存，没选分类的记为「其他」支出。收入是否算能力收入按分类默认设置。": ["Only the amount is required. Rows without an amount are skipped; rows without a category are saved as Other expenses. Whether income counts as earned follows the category default.", "金額のみ必須です。金額が空の行は保存せず、カテゴリ未選択は「その他」の支出になります。収入が稼得収入かはカテゴリの既定に従います。"], "支出分类": ["Expenses by category", "支出のカテゴリ"], "收入分类": ["Income by category", "収入のカテゴリ"], "能力": ["Earned", "稼得"], "单笔记录会自动汇总成总览里这个月的收入、支出和能力收入，独秀指数也会跟着更新。月底存款、欠款点上面的「填存款和欠款」。": ["Entries add up automatically into this month's income, expenses and earned income in Overview, and the Duxiu Index updates too. Tap Savings & debt above to enter month-end balances.", "記録は概要の今月の収入・支出・稼得収入に自動で集計され、独秀指数も更新されます。月末の貯蓄・借入は上の「貯蓄と借入」から入力できます。"], "餐饮": ["Dining", "食費"], "交通": ["Transport", "交通"], "住房": ["Housing", "住居"], "购物": ["Shopping", "買い物"], "日用": ["Household", "日用品"], "娱乐": ["Fun", "娯楽"], "通讯": ["Phone & data", "通信"], "医疗": ["Medical", "医療"], "其他": ["Other", "その他"], "工资": ["Salary", "給与"], "兼职": ["Part-time", "アルバイト"], "副业": ["Side gig", "副業"], "奖学金": ["Scholarship", "奨学金"], "家庭支持": ["Family support", "仕送り"], "投资收益": ["Investment income", "投資収益"], "红包礼金": ["Gifts", "お祝い・贈与"], "其他收入": ["Other income", "その他の収入"], "人情": ["Social", "交際費"], "学习": ["Study", "学習"], "使用中": ["In use", "使用中"], "用到全部": ["Use for all", "すべてに適用"], "选择日期": ["Choose date", "日付を選択"], "表格": ["Calendar", "カレンダー"], "滚轮": ["Wheel", "ホイール"], "今天": ["Today", "今日"], "确定": ["OK", "決定"], "带绿点的月份已有记录": ["Months with a green dot have records", "緑の点がある月は記録あり"], "选择月份": ["Choose month", "月を選択"], "本月": ["This month", "今月"], "上一年": ["Previous year", "前年"], "下一年": ["Next year", "翌年"], "年份": ["Year", "年"], "月份": ["Month", "月"], "年": ["Year", "年"], "月": ["Month", "月"], "日": ["Su", "日"], "一": ["Mo", "月"], "二": ["Tu", "火"], "三": ["We", "水"], "四": ["Th", "木"], "五": ["Fr", "金"], "六": ["Sa", "土"], "收起": ["Hide", "閉じる"], "粘贴": ["Paste", "貼り付け"], "下一项": ["Next", "次へ"], "下一行": ["Next row", "次の行"], "清空": ["Clear", "クリア"], "收起键盘": ["Hide keypad", "キーパッドを閉じる"], "粘贴剪贴板里的金额": ["Paste amount from clipboard", "クリップボードの金額を貼り付け"], "退格，长按清空": ["Backspace, hold to clear", "削除（長押しで全消去）"], "小数点": ["Decimal point", "小数点"], "剪贴板里没有金额": ["No amount found on the clipboard", "クリップボードに金額がありません"], "这个浏览器不支持读取剪贴板，可以长按别处复制后手动输入": ["This browser can't read the clipboard; please type the amount", "このブラウザはクリップボードを読めません。手入力してください"], "没能读取剪贴板，需要允许访问剪贴板": ["Couldn't read the clipboard; please allow clipboard access", "クリップボードを読めませんでした。アクセスを許可してください"], "请填金额": ["Enter an amount", "金額を入力してください"], "请选日期": ["Choose a date", "日付を選んでください"], "至少填一行金额": ["Fill in at least one amount", "1行以上金額を入力してください"], "账本": ["Ledgers", "帳簿"], "新建账本": ["New ledger", "新しい帳簿"], "数据": ["Data", "データ"], "多设备同步": ["Sync across devices", "複数端末で同期"], "数据只保存在这台设备上": ["Stored on this device only", "この端末にのみ保存"], "导出备份": ["Export backup", "バックアップを書き出す"], "导入备份或 CSV": ["Import backup or CSV", "バックアップ/CSVを読み込む"], "导入到对应账本": ["Goes into the matching ledger", "対応する帳簿に読み込み"], "导出 CSV": ["Export CSV", "CSVを書き出す"], "外观": ["Appearance", "外観"], "跟随系统": ["System", "システム"], "浅色": ["Light", "ライト"], "深色": ["Dark", "ダーク"], "设置你的称呼": ["Set your name", "呼び名を設定"], "头像、称呼、个性签名": ["Photo, name, signature", "アイコン・呼び名・サイン"], "设置头像、称呼和个性签名": ["Set photo, name and signature", "アイコン・呼び名・サインを設定"], "还没备份过": ["Never backed up", "まだバックアップなし"], "我的账本": ["My ledger", "マイ帳簿"], "新账本": ["New ledger", "新しい帳簿"], "导入的账本": ["Imported ledger", "読み込んだ帳簿"], "账本设置": ["Ledger settings", "帳簿の設定"], "每个账本的单笔账本、总览、独秀指数都是独立的。": ["Each ledger has its own Entries, Overview and Duxiu Index.", "帳簿ごとに月次・明細・独秀指数が独立しています。"], "账本名称": ["Ledger name", "帳簿名"], "比如 旅行账本": ["e.g. Travel", "例：旅行"], "删除账本": ["Delete ledger", "帳簿を削除"], "数据会先用你的同步密码加密，再存进你 GitHub 账号里的私密 Gist。每台设备都填同一个令牌和同一个密码。": ["Your data is encrypted with your sync password, then stored in a secret Gist in your GitHub account. Use the same token and password on every device.", "データは同期パスワードで暗号化してから、GitHubアカウントの非公開Gistに保存します。すべての端末で同じトークンとパスワードを使ってください。"], "GitHub 令牌": ["GitHub token", "GitHubトークン"], "只勾 gist 权限的那个": ["The one with only the gist scope", "gist 権限だけのもの"], "同步密码": ["Sync password", "同期パスワード"], "所有设备一样；忘了就解不开云端数据": ["Same on every device; if you forget it, cloud data can't be decrypted", "全端末で共通。忘れるとクラウドのデータを復号できません"], "至少 6 位": ["At least 6 characters", "6文字以上"], "开始同步": ["Start sync", "同期を開始"], "这台设备已开启同步。记录会在联网时自动上传和拉取，没网时照常使用。": ["Sync is on for this device. Records upload and download automatically when online; offline use works as usual.", "この端末は同期中です。オンライン時に自動でアップロード・取得し、オフラインでも普段通り使えます。"], "立即同步": ["Sync now", "今すぐ同期"], "关闭同步": ["Turn off sync", "同期をオフ"], "同步中…": ["Syncing…", "同期中…"], "没联网，联网后会自动同步": ["Offline; will sync when back online", "オフライン。接続後に自動で同期します"], "令牌失效了，点这里重新设置": ["Token expired; tap here to set it up again", "トークンが無効です。ここで再設定"], "云端数据的同步密码变了，请关闭同步后重新设置": ["The cloud sync password changed; turn sync off and set it up again", "クラウドの同期パスワードが変わりました。同期をオフにして再設定してください"], "这次没同步上，稍后会再试": ["Sync failed this time; will retry soon", "今回は同期できませんでした。後で再試行します"], "请先填 GitHub 令牌": ["Enter your GitHub token first", "先にGitHubトークンを入力してください"], "同步密码至少 6 位": ["Sync password needs at least 6 characters", "同期パスワードは6文字以上です"], "设置同步需要联网": ["You need to be online to set up sync", "同期の設定にはネット接続が必要です"], "正在连接 GitHub…": ["Connecting to GitHub…", "GitHubに接続中…"], "密码和其他设备设的不一样，云端数据解不开": ["Password differs from your other devices; cloud data can't be decrypted", "他の端末とパスワードが違うため、クラウドのデータを復号できません"], "令牌不对，或者没勾 gist 权限": ["Wrong token, or the gist scope isn't checked", "トークンが違うか、gist 権限がありません"], "连不上 GitHub，检查网络后再试": ["Can't reach GitHub; check your connection and retry", "GitHubに接続できません。通信を確認してください"], "同步已开启": ["Sync is on", "同期をオンにしました"], "这台设备已关闭同步": ["Sync turned off on this device", "この端末の同期をオフにしました"], "还没有可备份的数据": ["Nothing to back up yet", "バックアップするデータがありません"], "备份已导出，记得存到 iCloud 或文件里": ["Backup exported. Save it to iCloud or Files.", "書き出しました。iCloudやファイルに保存してください"], "还没有单笔记录": ["No entries yet", "明細記録がありません"], "还没有可导出的记录": ["Nothing to export yet", "書き出す記録がありません"], "不是月账本的备份文件": ["Not a backup from this app", "このアプリのバックアップではありません"], "不是月账本导出的 CSV": ["Not a CSV exported by this app", "このアプリのCSVではありません"], "文件里没有找到数据": ["No data found in the file", "ファイルにデータがありません"], "导入失败，请选月账本导出的文件": ["Import failed; choose a file exported by this app", "読み込みに失敗しました。このアプリの書き出しファイルを選んでください"], "已导入": ["Imported", "読み込みました"], "删除这笔记录？": ["Delete this entry?", "この記録を削除しますか？"], "设置": ["Settings", "設定"], "上传头像": ["Upload photo", "画像をアップロード"], "移除": ["Remove", "削除"], "称呼": ["Name", "呼び名"], "怎么称呼你": ["What should we call you?", "あなたの呼び名"], "个性签名": ["Signature", "サイン"], "还没有签名": ["No signature yet", "サインなし"], "编辑 ›": ["Edit ›", "編集 ›"], "这张图片读不了，换一张试试": ["Can't read this image; try another", "この画像は読み込めません。別の画像を試してください"], "头像和称呼": ["Photo and name", "アイコンと呼び名"], "首页卡片预览": ["Home card preview", "ホームカードのプレビュー"], "签名显示在首页卡片右上角，横着签、斜着签都可以。": ["Your signature appears at the top right of the home card; straight or slanted both work.", "サインはホームカードの右上に表示されます。横書きでも斜めでもOKです。"], "拖动可以随时调整粗细和笔锋，不用重新签。": ["Drag to adjust weight and taper any time; no need to sign again.", "ドラッグで太さと筆圧をいつでも調整できます。"], "这个签名是旧版签的，只能调粗细；重新手写后就能调笔锋。": ["This signature is from an older version, so only weight can be adjusted; sign again to adjust taper.", "旧バージョンのサインのため太さのみ調整できます。書き直すと筆圧も調整できます。"], "粗细": ["Weight", "太さ"], "笔锋": ["Taper", "筆圧"], "笔画粗细": ["Stroke weight", "線の太さ"], "笔锋强弱": ["Taper strength", "筆圧の強さ"], "手写签名": ["Sign by hand", "手書きでサイン"], "重新手写": ["Sign again", "書き直す"], "保存为方案": ["Save as preset", "プリセットに保存"], "清除签名": ["Clear signature", "サインを消去"], "恢复签名": ["Restore signature", "サインを戻す"], "我的签名方案": ["My signature presets", "サインのプリセット"], "写好签名后点「保存为方案」，或在手写板上勾「同时保存为方案」，以后可以一键套用到任何账本。": ["After signing, tap Save as preset (or tick Also save as preset on the pad) to reuse it on any ledger with one tap.", "サイン後に「プリセットに保存」、または手書きパッドで「プリセットにも保存」にチェックすると、どの帳簿にもワンタップで使えます。"], "再点一次确认清除": ["Tap again to clear", "もう一度タップで消去"], "已清除，可以点「恢复签名」找回": ["Cleared. Tap Restore signature to bring it back.", "消去しました。「サインを戻す」で復元できます"], "已恢复": ["Restored", "戻しました"], "已保存为方案": ["Saved as preset", "プリセットに保存しました"], "签名已保存": ["Signature saved", "サインを保存しました"], "签名已保存，并存为方案": ["Signature saved and added to presets", "サインを保存し、プリセットにも追加しました"], "还没写签名": ["Nothing signed yet", "まだサインがありません"], "签在这里": ["Sign here", "ここにサイン"], "同时保存为方案": ["Also save as preset", "プリセットにも保存"], "撤销": ["Undo", "元に戻す"], "清除": ["Clear", "消去"], "确认清除": ["Confirm", "消去する"], "恢复": ["Restore", "戻す"], "手写签名板": ["Signature pad", "サインパッド"], "选择分类": ["Choose category", "カテゴリを選択"], "不选（记为其他支出）": ["None (save as Other expense)", "選ばない（その他の支出）"], "语言": ["Language", "言語"]};
     const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     const WZ = "日一二三四五六", WEN = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], WJA = "日月火水木金土";
     const mo = m => en ? MON[m-1] : m + "月";
@@ -1132,7 +1151,9 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   const has = v => typeof v === "number" && isFinite(v);
   const fmt = v => has(v) ? v.toLocaleString("zh-CN",{maximumFractionDigits:2}) : "–";
   const sfmt = v => has(v) ? (v>0?"+":"") + fmt(v) : "–";
-  const pct = v => has(v) ? (v*100).toFixed(1) + "%" : "–";
+  const fmt2 = v => has(v) ? v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}) : "";   // 固定两位小数：金额框、单笔明细
+  const r2 = v => Math.round(v*100)/100;                                         // 去掉浮点误差（0.1+0.2 这类）
+  const pct = v => has(v) ? (Math.round(v*1000)/10 || 0).toFixed(1) + "%" : "–";
 
   function loadLocal(){
     months = {}; ideal = []; deleted = {}; idealT = 0; tx = {}; txDel = {}; cats = JSON.parse(JSON.stringify(DEF_CATS)); catsT = 0;
@@ -1164,8 +1185,9 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
       if(has(r.i)||has(r.e)){ i += r.i||0; e += r.e||0; n++; }
       if(has(r.a)||has(r.d)){ a = r.a||0; d = r.d||0; endKey = k; }
     });
-    return { i, e, n, bal: n? i-e : null, rate: n && i>0 ? (i-e)/i : null,
-             net: endKey ? a-d : null, assets: endKey? a : null, debts: endKey? d : null, endKey };
+    i = r2(i); e = r2(e);
+    return { i, e, n, bal: n? r2(i-e) : null, rate: n && i>0 ? (i-e)/i : null,
+             net: endKey ? r2(a-d) : null, assets: endKey? a : null, debts: endKey? d : null, endKey };
   }
   const yearKeys = y => Array.from({length:12},(_,k)=>key(y,k+1));
   const qKeys = (y,q) => [1,2,3].map(k=>key(y,(q-1)*3+k));
@@ -1369,21 +1391,125 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
 
   // ---------- 模式切换 ----------
   function applyMode(){
-    $("modeLab").textContent = mode==="t" ? "单笔账本" : "月账本";
-    $("monthMode").hidden = mode==="t"; $("txMode").hidden = mode!=="t"; $("fab").hidden = mode!=="t";
-    document.querySelectorAll("#modeMenu button").forEach(b=>b.setAttribute("aria-checked", b.dataset.mode===mode));
-    document.title = (window.__tr || (x=>x))(mode==="t" ? "单笔账本" : "月账本");
+    const t = mode==="t";
+    if(!pager.on){ $("monthMode").hidden = t; $("txMode").hidden = !t; pager.paint(t ? 0 : 1); }
+    document.querySelectorAll("#dock button").forEach(b=>b.setAttribute("aria-selected", b.dataset.mode===mode));
+    document.querySelectorAll("#modeLab span").forEach(x=>x.setAttribute("aria-hidden", x.dataset.mode!==mode));
+    document.title = (window.__tr || (x=>x))(t ? "单笔账本" : "月账本");
   }
-  function toggleMenu(open){
-    const m=$("modeMenu"); m.hidden = !open; $("modeBtn").setAttribute("aria-expanded", open);
-    if(open) setTimeout(()=>m.querySelector('[aria-checked="true"]').focus(), 0);
+  // 两边各自记住滚到哪里：切走再切回来还在原处（换了月份就从头看）
+  const modePos = {};
+  const paneOf = m => $(m==="t" ? "txMode" : "monthMode"), saveMode = () => { try{ localStorage.setItem("monthly-ledger-mode", mode); }catch(e){} };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  // 切换动画只有一个数：p = 0 是单笔账本，1 是总览。页面、滑块、标题、+ 按钮都由它带着走，所以永远同步。
+  // 手指拖的时候 p 跟手；松手后从当时的速度接着走，由弹簧带到终点；半路再伸手可以直接接住。
+  const pager = (()=>{
+    const clamp = v => Math.max(0, Math.min(1, v));
+    const o = {on:false, p:0, v:0, W:1};
+    let from = null, toY = 0, y0 = 0, raf = 0, guard = null;
+    o.paint = p => {
+      o.p = p;
+      const q = clamp(p), bend = Math.sin(Math.PI * q);                         // 滑到中间时滑块拉长一点，到位收回
+      const d = $("dock"); d.style.setProperty("--p", p.toFixed(4)); d.style.setProperty("--cx", (bend*7).toFixed(2) + "px"); d.style.setProperty("--cy", (bend*2).toFixed(2) + "px");
+      document.querySelectorAll("#modeLab span").forEach(x=>{ const t = x.dataset.mode==="t";
+        x.style.opacity = clamp(t ? 1 - q*1.7 : q*1.7 - .7); x.style.transform = "translateX(" + (t ? -14*q : 14*(1-q)).toFixed(2) + "px)"; });
+      const f = $("fab"), k = clamp(1 - q*1.25);
+      f.hidden = k <= 0; f.style.opacity = k; f.style.transform = k < 1 ? "scale(" + (.5 + .5*k).toFixed(3) + ")" : ""; f.style.pointerEvents = k < .6 ? "none" : "";
+      if(o.on){
+        paneOf("t").style.transform = "translate3d(" + (-p*o.W).toFixed(2) + "px,0,0)"; paneOf("m").style.transform = "translate3d(" + ((1-p)*o.W).toFixed(2) + "px,0,0)";
+        paneOf("t").style.opacity = 1 - .45*q; paneOf("m").style.opacity = .55 + .45*q;
+      }
+    };
+    o.begin = () => {                                                           // 把另一边画好，摆到旁边；已经在动就直接接住
+      cancelAnimationFrame(raf); raf = 0; clearTimeout(guard);
+      if(o.on) return;
+      from = mode; const to = from==="t" ? "m" : "t", y = window.scrollY, k = key(year,month);
+      modePos[from] = {y, k}; y0 = y; toY = modePos[to] && modePos[to].k === k ? modePos[to].y : 0;
+      mode = to; render(); mode = from;
+      const a = paneOf(from), b = paneOf(to);
+      a.hidden = b.hidden = false; o.on = true; o.v = 0;
+      b.classList.add("peek"); b.style.top = (a.offsetTop + y - toY) + "px"; a.classList.add("sliding"); b.classList.add("sliding");
+      o.W = a.offsetWidth + 36; applyMode(); o.paint(from==="t" ? 0 : 1);
+    };
+    o.release = (m, v) => {                                                     // v：每秒走过几页
+      mode = m; saveMode(); applyMode();
+      if(calm.matches || document.hidden){ o.finish(); return; }
+      const goal = m==="t" ? 0 : 1, w = 17, z = .84; let x = o.p - goal, last = null;      // w 快慢，z 回弹（1 = 完全不弹）
+      o.v = Math.max(-9, Math.min(9, v));
+      const step = now => {
+        let dt = last === null ? 1/60 : Math.min(.05, (now - last)/1000); last = now;
+        for(; dt > 0; dt -= .004){ const h = Math.min(.004, dt); o.v += (-w*w*x - 2*z*w*o.v) * h; x += o.v * h; }
+        if(Math.abs(x)*o.W < .4 && Math.abs(o.v)*o.W < 12){ o.finish(); return; }
+        o.paint(goal + x); raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step); guard = setTimeout(o.finish, 1500);
+    };
+    o.finish = () => {
+      if(!o.on) return; o.on = false; cancelAnimationFrame(raf); raf = 0; clearTimeout(guard);
+      ["t","m"].forEach(m=>{ const e = paneOf(m); e.classList.remove("peek","sliding"); e.style.transform = e.style.opacity = e.style.top = ""; });
+      applyMode();
+      if(mode === from) return;
+      if(document.body.classList.contains("locked")) lockY = toY;
+      else window.scrollTo(0, Math.max(0, toY + window.scrollY - y0));          // 动画途中手指已经往下滚了，就接着那个位置
+    };
+    // 拖动：手指位置 → p；两头拉不动的地方给一点阻力
+    o.drag = p => o.paint(p > 1 ? 1 + (p-1)*.25 : p < 0 ? p*.25 : p);
+    // 松手：按当前位置加上惯性估一下会停在哪边
+    o.drop = v => o.release(o.p + v*.22 < .5 ? "t" : "m", v);
+    return o;
+  })();
+  // 只看松手前最后一小段的速度，慢慢拖再甩一下也算甩
+  const tracker = () => { let q = []; return {
+    add(x, t){ q.push([x, t]); while(q.length > 2 && t - q[0][1] > 90) q.shift(); },
+    v(t){ if(q.length < 2 || t - q[q.length-1][1] > 70) return 0; const a = q[0], b = q[q.length-1]; return (b[0]-a[0]) / Math.max(1, b[1]-a[1]) * 1000; } }; };
+  function switchMode(m){
+    const locked = document.body.classList.contains("locked"), k = key(year,month);
+    if(m === mode){ if(!locked && !pager.on) window.scrollTo({top:0, behavior:"smooth"}); return; }     // 再点一下当前这个：回到顶部
+    if(locked){                                                                 // 从弹出面板里跳过来：直接换
+      pager.finish(); modePos[mode] = {y:lockY, k}; mode = m; saveMode(); render();
+      lockY = modePos[m] && modePos[m].k === k ? modePos[m].y : 0; return;
+    }
+    pager.begin(); pager.release(m, pager.v || (m==="m" ? 3.5 : -3.5));          // 给一点初速度，点下去立刻就动
   }
-  $("modeBtn").addEventListener("click", e=>{ e.stopPropagation(); toggleMenu($("modeMenu").hidden); });
-  document.querySelectorAll("#modeMenu button").forEach(b=>b.addEventListener("click", ()=>{
-    mode = b.dataset.mode; try{ localStorage.setItem("monthly-ledger-mode", mode); }catch(e){}
-    toggleMenu(false); window.scrollTo(0,0); render();
-  }));
-  document.addEventListener("click", e=>{ if(!$("modeMenu").hidden && !e.target.closest(".modewrap")) toggleMenu(false); });
+  // 底部切换条：点一下切换，也可以按住左右滑；平时缩小，手指碰到时放大
+  const dockUI = {};
+  (function(){
+    const dock = $("dock"); let g = null, restT = null, skipUntil = 0;
+    const live = dockUI.live = on => { clearTimeout(restT); if(on) dock.classList.add("live"); else restT = setTimeout(()=>dock.classList.remove("live"), 260); };   // 等滑块到位再缩回去
+    const half = x => { const r = dock.getBoundingClientRect(); return x < r.left + r.width/2 ? "t" : "m"; };
+    dock.addEventListener("pointerdown", e=>{ if(g || e.button) return; g = {id:e.pointerId, x:e.clientX, p:0, on:false, tr:tracker()}; live(true); });
+    window.addEventListener("pointermove", e=>{
+      if(!g || g.id !== e.pointerId) return;
+      if(!g.on){
+        if(Math.abs(e.clientX - g.x) < 5) return;
+        try{ dock.setPointerCapture(e.pointerId); }catch(_){}
+        pager.begin(); g.on = true; g.x = e.clientX; g.p = pager.p;
+      }
+      const p = g.p + (e.clientX - g.x) / (dock.offsetWidth/2 - 4); g.tr.add(p, e.timeStamp); pager.drag(p);
+    });
+    const end = (e, cancel) => {
+      if(!g || g.id !== e.pointerId) return;
+      const q = g; g = null; live(false);
+      if(!q.on) return;                                                         // 没滑动：交给下面的 click
+      skipUntil = e.timeStamp + 60;
+      if(cancel) pager.release(mode, 0); else pager.drop(q.tr.v(e.timeStamp));
+    };
+    window.addEventListener("pointerup", e=>end(e, false));
+    window.addEventListener("pointercancel", e=>end(e, true));
+    dock.addEventListener("click", e=>{
+      if(e.timeStamp < skipUntil) return;
+      const b = e.target.closest("button"); switchMode(b ? b.dataset.mode : half(e.clientX));
+    });
+  })();
+  // 在单笔账本里直接填这个月的存款、欠款，不用切过去
+  $("tNetBtn").addEventListener("click", ()=>openSheet(key(year,month)));
+  // 总览里被单笔锁住的月份：一点就到那个月的单笔明细；已经改过的存款、欠款先存好
+  $("lockGo").addEventListener("click", ()=>{
+    const r = months[editing] || {}, [y, m] = editing.split("-").map(Number);
+    const dirty = ["a","d"].some(f=>parse($(fields[f]).value) !== (has(r[f]) ? r[f] : null));
+    if(dirty) $("saveBtn").click(); else closeSheet();
+    year = y; month = m; switchMode("t");
+  });
 
   // ---------- 单笔账本 ----------
   const WK = "日一二三四五六";
@@ -1418,8 +1544,8 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
       const arr = days[d].sort((a,b)=>(b.t||0)-(a.t||0));
       const net = arr.reduce((a,x)=>a+(x.ty==="i"?x.amt:-x.amt),0);
       const dt = new Date(d+"T00:00:00");
-      return `<div class="day"><span>${+d.slice(5,7)}月${+d.slice(8)}日 周${WK[dt.getDay()]}</span><span class="num">${sfmt(+net.toFixed(2))}</span></div>` +
-        arr.map(x=>`<button class="txrow" data-id="${x.id}"><span class="tc">${esc(catLabel(x.ty, x.cat))}${x.ty==="i"&&x.ab?'<span class="ab">能力</span>':""}${x.note?`<small>${esc(x.note)}</small>`:""}</span><b class="num ${x.ty==="i"?"pos":"neg"}">${x.ty==="i"?"+":"−"}${fmt(x.amt)}</b></button>`).join("");
+      return `<div class="day"><span>${+d.slice(5,7)}月${+d.slice(8)}日 周${WK[dt.getDay()]}</span><span class="num">${net>0?"+":""}${fmt2(+net.toFixed(2))}</span></div>` +
+        arr.map(x=>`<button class="txrow" data-id="${x.id}"><span class="tc">${esc(catLabel(x.ty, x.cat))}${x.ty==="i"&&x.ab?'<span class="ab">能力</span>':""}${x.note?`<small>${esc(x.note)}</small>`:""}</span><b class="num ${x.ty==="i"?"pos":"neg"}">${x.ty==="i"?"+":"−"}${fmt2(x.amt)}</b></button>`).join("");
     }).join("");
     L.querySelectorAll(".txrow").forEach(b=>b.addEventListener("click",()=>openTx(b.dataset.id)));
   }
@@ -1455,7 +1581,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     const x = id ? tx[id] : null;
     $("s5Title").textContent = x ? "修改这笔" : "记一笔";
     $("xDel").textContent = x ? "删除" : "取消";
-    $("xAmt").value = x ? x.amt : "";
+    $("xAmt").value = x ? fmt2(x.amt) : "";
     $("xNote").value = x ? (x.note||"") : "";
     $("xCustom").value = ""; $("xCustomRow").hidden = true;
     const k = key(year,month);
@@ -1467,7 +1593,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     // 单笔 / 批量
     $("xMode").hidden = !!x;
     let em = "one"; try{ em = localStorage.getItem("monthly-ledger-entry") || "one"; }catch(e){}
-    setEntryMode(x ? "one" : em, true);
+    setEntryMode(x ? "one" : em, true); fitAmt($("xAmt"));
     $("shade").classList.add("on"); $("sheet5").classList.add("on");
     $("sheet5").scrollTop = 0;
     // 新记一笔：立刻把光标放进金额框（必须在点击的同一时刻调用，iPhone 才会弹出键盘）
@@ -1650,39 +1776,71 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   })();
   dshade.addEventListener("click", ()=>setDrawer(false));
   document.addEventListener("keydown", e=>{ if(e.key==="Escape" && drawerOpen && !anySheetOpen()) setDrawer(false); });
-  // 手势：在主界面往右滑拉出菜单，往左滑收回；图表、批量表格等能左右滑的地方不受影响
+  // 手势：菜单、单笔账本、总览从左到右排成一排，往哪边滑就去哪边（总览里从屏幕左侧往右滑，直接拉出菜单）；图表、批量表格等能左右滑的地方不受影响
   (function(){
-    let x0=null, y0=0, t0=0, dx=0, drag=false, W=300, fromOpen=false;
-    const skip = el => el.closest && el.closest(".chartbox, .bwrap, .wheel, input, select, textarea, .modemenu, .sheet");
-    document.addEventListener("touchstart", e=>{
-      if(anySheetOpen() || e.touches.length!==1) return;
-      const t = e.touches[0];
-      if(!drawerOpen && skip(e.target)) return;
-      if(drawerOpen && e.target.closest && e.target.closest("input, select")) return;
-      x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; drag = false; fromOpen = drawerOpen; W = drawer.offsetWidth + 24;
-    }, {passive:true});
-    document.addEventListener("touchmove", e=>{
+    let x0=null, y0=0, dx=0, drag=false, W=300, fromOpen=false, page=null, mouse=false, skipClick=0, tr=null;
+    const edge = () => Math.max(60, document.querySelector(".wrap").getBoundingClientRect().left + 42);   // 总览里从这条线左边开始往右滑，算拉菜单
+    const skip = el => el.closest && (el.closest(".chartbox, .bwrap, .wheel, input, select, textarea, .sheet, .dock, .kpad, .updbar") ||
+      (t => t && t.scrollWidth > t.clientWidth + 1)(el.closest(".tbl")));
+    const start = (x, y, target) => {
+      x0 = null;
+      if(anySheetOpen() || kField) return;
+      if(!drawerOpen && skip(target)) return;
+      if(drawerOpen && target.closest && target.closest("input, select")) return;
+      x0 = x; y0 = y; dx = 0; drag = false; page = null; fromOpen = drawerOpen; W = drawer.offsetWidth + 24;
+    };
+    const move = (x, y, e) => {
       if(x0===null) return;
-      const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+      const ddx = x - x0, ddy = y - y0;
       if(!drag){
-        if(Math.abs(ddx) > 12 && Math.abs(ddx) > Math.abs(ddy) * 1.4 && (fromOpen ? ddx < 0 : ddx > 0)){
-          drag = true; drawer.classList.add("drag"); drawer.style.transition = "none"; dshade.style.transition = "none"; dshade.classList.add("on");
-        } else { if(Math.abs(ddy) > 12) x0 = null; return; }
+        if(Math.abs(ddx) <= 12 || Math.abs(ddx) <= Math.abs(ddy) * 1.4){ if(Math.abs(ddy) > 12) x0 = null; return; }
+        const toMenu = fromOpen ? ddx < 0 : ddx > 0 && (mode==="t" || x0 <= edge());
+        const toPage = !fromOpen && !toMenu;
+        drag = true; tr = tracker(); document.body.classList.add("swiping"); const sel = window.getSelection && getSelection(); if(sel) sel.removeAllRanges();
+        // 从这一刻的手指位置算起，页面和菜单都不会先跳一下
+        if(toPage){ pager.begin(); dockUI.live(true); page = {x, p:pager.p}; }
+        else { drawer.classList.add("drag"); drawer.style.transition = "none"; dshade.style.transition = "none"; dshade.classList.add("on"); x0 = x; }
       }
       if(e.cancelable) e.preventDefault();
-      dx = ddx;
+      dx = x - x0; tr.add(x, e.timeStamp);
+      if(page){
+        pager.drag(page.p - (x - page.x) / pager.W); return;
+      }
       const off = fromOpen ? Math.min(0, dx) : Math.min(0, -W + dx);
       drawer.style.transform = "translateX(" + off + "px)";
       dshade.style.opacity = String(Math.max(0, Math.min(1, 1 + off / W)));
-    }, {passive:false});
-    const end = ()=>{
+    };
+    const end = (cancel, t) => {
       if(x0===null) return; x0 = null;
       if(!drag) return; drag = false;
-      const v = dx / Math.max(1, Date.now() - t0);
-      const open = fromOpen ? !(dx < -W*0.3 || v < -0.4) : (dx > W*0.3 || v > 0.4);
-      setDrawer(open);
+      document.body.classList.remove("swiping");
+      if(page){
+        page = null; dockUI.live(false);
+        if(cancel) pager.release(mode, 0); else pager.drop(-tr.v(t) / pager.W);
+        return;
+      }
+      const v = tr.v(t) / 1000;                                                 // 松手那一刻的速度
+      setDrawer(cancel ? fromOpen : fromOpen ? !(dx < -W*0.3 || v < -0.3) : (dx > W*0.3 || v > 0.3) && v > -0.3);
     };
-    document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+    document.addEventListener("touchstart", e=>{ if(e.touches.length!==1){ end(true); return; } mouse = false; start(e.touches[0].clientX, e.touches[0].clientY, e.target); }, {passive:true});
+    document.addEventListener("touchmove", e=>move(e.touches[0].clientX, e.touches[0].clientY, e), {passive:false});
+    document.addEventListener("touchend", e=>end(false, e.timeStamp)); document.addEventListener("touchcancel", ()=>end(true));
+    // 电脑上：按住鼠标左右拖，或触控板两指左右滑
+    document.addEventListener("pointerdown", e=>{ if(e.pointerType!=="mouse" || e.button) return; mouse = true; start(e.clientX, e.clientY, e.target); });
+    window.addEventListener("pointermove", e=>{ if(mouse && e.pointerType==="mouse") move(e.clientX, e.clientY, e); });
+    window.addEventListener("pointerup", e=>{ if(!mouse || e.pointerType!=="mouse") return; mouse = false; if(drag) skipClick = e.timeStamp + 60; end(false, e.timeStamp); });
+    window.addEventListener("pointercancel", e=>{ if(mouse && e.pointerType==="mouse"){ mouse = false; end(true); } });
+    window.addEventListener("click", e=>{ if(e.timeStamp < skipClick){ e.preventDefault(); e.stopPropagation(); } }, true);
+    let acc = 0, wait = false, quiet = null;
+    document.addEventListener("wheel", e=>{
+      if(e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.4 || anySheetOpen() || kField || (!drawerOpen && skip(e.target))) return;
+      const right = e.deltaX > 0, to = right ? "m" : "t";
+      clearTimeout(quiet); quiet = setTimeout(()=>{ acc = 0; wait = false; }, 160);             // 一次滑动（含惯性）只切一次
+      if(wait){ e.preventDefault(); return; }
+      if(drawerOpen ? !right : right && mode==="m") return;                     // 这边已经到头了
+      e.preventDefault(); acc += e.deltaX;
+      if(Math.abs(acc) > 50){ wait = true; if(drawerOpen) setDrawer(false); else if(to === mode) setDrawer(true); else switchMode(to); }
+    }, {passive:false});
   })();
 
   function renderDrawer(){
@@ -2100,7 +2258,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   // ---------- 理想生活成本 ----------
   function openIdeal(){
     const k = key(year,month);
-    $("gV").value = has(idealAt(k)) ? idealAt(k) : "";
+    $("gV").value = fmt2(idealAt(k)); fitAmt($("gV"));
     setIdealFrom(k);
     const hist = [...ideal].sort((a,b)=>a.from<b.from?-1:1);
     $("gHist").textContent = hist.length ? "已设置：" + hist.map(x=>x.from+" 起 "+fmt(x.v)).join("；") : "";
@@ -2137,11 +2295,12 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     for(const f in fields){
       const lk = locked && (f==="i"||f==="e"||f==="c");
       const src = lk ? ef : r;
-      $(fields[f]).value = has(src[f]) ? src[f] : "";
+      $(fields[f]).value = fmt2(src[f]); fitAmt($(fields[f]));
       $(fields[f]).disabled = lk;
     }
     $("lockNote").hidden = !locked;
-    $("lockNote").textContent = locked ? "这个月有 " + ef.tx + " 笔单笔记录，收入、支出和能力收入由单笔账本自动统计；要改请到单笔账本里改。" : "";
+    $("lockGo").hidden = mode==="t";
+    $("lockTxt").textContent = locked ? "这个月有 " + ef.tx + " 笔单笔记录，收入、支出和能力收入由单笔账本自动统计；要改请到单笔账本里改。" : "";
     updatePreview();
     $("shade").classList.add("on"); $("sheet").classList.add("on");
     
@@ -2155,8 +2314,8 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     $("shade").classList.remove("on"); $("sheet").classList.remove("on"); $("sheet2").classList.remove("on"); $("sheet3").classList.remove("on"); $("sheet4").classList.remove("on"); $("sheet5").classList.remove("on"); $("sheet6").classList.remove("on"); $("sheet7").classList.remove("on"); $("sheet8").classList.remove("on"); $("sheet11").classList.remove("on"); $("igTop").classList.remove("on"); editing=null; }
   function updatePreview(){
     const i=parse($("fI").value), e=parse($("fE").value), a=parse($("fA").value), d=parse($("fD").value);
-    $("pBal").textContent = (i!==null||e!==null) ? sfmt((i||0)-(e||0)) : "–";
-    $("pNet").textContent = (a!==null||d!==null) ? fmt((a||0)-(d||0)) : "–";
+    $("pBal").textContent = (i!==null||e!==null) ? ((i||0)>(e||0) ? "+" : "") + fmt2(r2((i||0)-(e||0))) : "–";
+    $("pNet").textContent = (a!==null||d!==null) ? fmt2(r2((a||0)-(d||0))) : "–";
     const c=parse($("fC").value), g = editing ? idealAt(editing) : null;
     $("pDx").textContent = (c!==null && has(g) && g>0) ? (c/g).toFixed(2) : "–";
   }
@@ -2317,12 +2476,25 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
 
   // ---------- App 自己的数字键盘 ----------
   const kpad = $("kpad"); let kField = null, kHoldT = null;
+  let kFresh = false;   // 刚点进一个已有金额的框：整个金额算“选中”，直接按数字就重新输入，按退格则在原数上改
+  function setFresh(on){ kFresh = on; if(kField) kField.classList.toggle("kfresh", on); }
+  // 金额太长时把字缩小，保证最右边正在输入的那几位一直看得见
+  function fitAmt(el){
+    el.style.fontSize = "";
+    if(!el.clientWidth) return;
+    let px = parseFloat(getComputedStyle(el).fontSize);
+    while(el.scrollWidth > el.clientWidth && px > 11) el.style.fontSize = --px + "px";
+  }
+  function kpBlurField(){ if(!kField) return; setFresh(false); kField.classList.remove("kfocus"); if(kField.dataset.ph !== undefined) kField.placeholder = kField.dataset.ph; }
   function kpFields(el){ const sh = el.closest(".sheet"); return sh ? [...sh.querySelectorAll("[data-kp]")].filter(f=>!f.disabled && f.offsetParent) : []; }
   function kpNext(el){ const L = kpFields(el), i = L.indexOf(el); return i >= 0 ? L[i+1] || null : null; }
   function kpOpen(el){
     if(!el || el.disabled) return;
-    if(kField && kField !== el) kField.classList.remove("kfocus");
-    kField = el; el.classList.add("kfocus");
+    if(kField !== el){
+      kpBlurField(); kField = el; el.classList.add("kfocus");
+      el.dataset.ph = el.placeholder; el.placeholder = "0.00";                  // 点进去就能看到默认的小数点
+      setFresh(el.value !== ""); fitAmt(el);
+    }
     if(document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== "BUTTON") document.activeElement.blur();
     kpad.classList.add("on"); kpad.setAttribute("aria-hidden", "false");
     const inBatch = !!el.closest("#bRows");
@@ -2331,23 +2503,23 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
     requestAnimationFrame(go); setTimeout(go, 300);                             // 面板滑上来以后再对一次位置
   }
   function kpClose(){
-    if(kField) kField.classList.remove("kfocus");
+    kpBlurField();
     kField = null; kpad.classList.remove("on"); kpad.setAttribute("aria-hidden", "true"); clearLift(); unfreeze();
   }
+  // 和银行 App 一样从“分”开始输：1 → 0.01，12 → 0.12，1234 → 12.34；退格去掉最右边一位
   function kpApply(v, k){
-    if(k === "."){ return v.includes(".") ? v : (v === "" ? "0" : v) + "."; }
-    if(v === "0") v = "";                                                       // 开头的 0 换掉
-    const [ip, dp] = v.split(".");
-    if(dp !== undefined && dp.length >= 2) return v;                            // 最多两位小数
-    if(dp === undefined && ip.length >= 9) return v;
-    return v + k;
+    const neg = v.startsWith("-") ? "-" : "", old = v.replace(/\D/g, "");
+    const d = (k === "del" ? old.slice(0, -1) : old + k).replace(/^0+/, "");
+    if(k === "del" && !d) return "";                                            // 退到头就是没填，而不是 0
+    if(d.length > 11) return v;                                                 // 整数最多 9 位
+    return neg + fmt2(Number(d || 0) / 100);
   }
-  function kpSet(v){ if(!kField) return; kField.value = v; kField.dispatchEvent(new Event("input", {bubbles:true})); }
+  function kpSet(v){ if(!kField) return; setFresh(false); kField.value = v; fitAmt(kField); kField.dispatchEvent(new Event("input", {bubbles:true})); }
   function kpKey(k){
     if(!kField) return;
     const v = kField.value || "";
-    if(/^[0-9.]$/.test(k)) kpSet(kpApply(v, k));
-    else if(k === "del") kpSet(v.slice(0, -1));
+    if(/^(\d|00)$/.test(k)) kpSet(kpApply(kFresh ? "" : v, k));
+    else if(k === "del") kpSet(kpApply(v, k));
     else if(k === "next"){
       const n = kpNext(kField);
       if(n) kpOpen(n);
@@ -2373,7 +2545,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   function kpPasteText(text){
     const v = pickAmount(text);
     if(v === null){ toast("剪贴板里没有金额"); return; }
-    kpSet(v); toast("已粘贴 " + v);
+    const s = fmt2(Number(v)); kpSet(s); toast("已粘贴 " + s);
   }
   function kpPaste(){
     const f = kField; if(!f) return;
@@ -2436,9 +2608,11 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   document.addEventListener("keydown", e=>{
     if(!kField) return;
     let k = null;
-    if(/^[0-9]$/.test(e.key) || e.key === ".") k = e.key;
+    if(e.metaKey || e.ctrlKey || e.altKey) return;                             // ⌘V 等快捷键照常
+    if(/^[0-9]$/.test(e.key)) k = e.key;
+    else if(e.key === "." || e.key === ","){ e.preventDefault(); return; }       // 小数点是自动的，照着 35.50 打也对
     else if(e.key === "Backspace") k = "del";
-    else if(e.key === "Enter" || e.key === "Tab") k = "next";
+    else if(e.key === "Enter" || e.key === "Tab") k = kpNext(kField) || kField.closest("#bRows") ? "next" : "done";   // 没有下一项时收起键盘，不能当成“清空”
     else if(e.key === "Escape") k = "hide";
     if(!k) return;
     e.preventDefault(); e.stopImmediatePropagation(); kpKey(k);
@@ -2569,7 +2743,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   function csvText(){
     const lines = ["月份,季度,收入,支出,结余,月底存款,月底欠款,净资产,能力收入,理想生活成本,独秀指数"];
     Object.keys(EM).sort().forEach(k=>{ const r=EM[k], m=+k.slice(5), q="Q"+Math.ceil(m/3);
-      const bal=(has(r.i)||has(r.e))?(r.i||0)-(r.e||0):"", net=(has(r.a)||has(r.d))?(r.a||0)-(r.d||0):"";
+      const bal=(has(r.i)||has(r.e))?r2((r.i||0)-(r.e||0)):"", net=(has(r.a)||has(r.d))?r2((r.a||0)-(r.d||0)):"";
       const g=idealAt(k), dx=(has(r.c)&&has(g)&&g>0)?(r.c/g).toFixed(4):"";
       lines.push([k,q,r.i??"",r.e??"",bal,r.a??"",r.d??"",net,r.c??"",has(r.c)&&has(g)?g:"",dx].join(",")); });
     return "\ufeff"+lines.join("\n");
@@ -2636,8 +2810,10 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
         let items;
         if(/^\s*[{\[]/.test(text.replace(/^\ufeff/,""))){
           const o = JSON.parse(text);
-          if(o && Array.isArray(o.books)) items = o.books.filter(b=>b && b.id && b.data).map(b=>({id:b.id, name:b.name, sig:b.sig, data:b.data}));
+          const isBooks = !!(o && Array.isArray(o.books));
+          if(isBooks) items = o.books.filter(b=>b && b.id && b.data).map(b=>({id:b.id, name:b.name, sig:b.sig, data:b.data}));
           if(o && o.sigs && Array.isArray(o.sigs.list)) o.sigs.list.forEach(x=>{ if(x && hasSig(x.sig) && !sigLib.list.some(y=>y.id===x.id || sigEq(y.sig, x.sig))) sigLib.list.push(Object.assign({}, x, {t:Date.now()})); });
+          if(isBooks){ /* 上面已取好；没有签名数据的旧备份也能导入 */ }
           else if(o && typeof o.months==="object") items = [{id:curBook, data:{months:o.months, ideal:o.ideal||[], tx:o.tx||{}, cats:o.cats}}];
           else throw new Error("不是月账本的备份文件");
         } else items = [{id:curBook, data:parseCsv(text)}];
@@ -2880,7 +3056,7 @@ footer{margin-top:22px;display:flex;justify-content:space-between;align-items:ce
   setupBackup();
   showSyncState(); sync();
   // ---------- 版本更新：每次打开、回到前台都检查一次，有新版就尽快换上 ----------
-  const APP_VERSION = "0.24";
+  const APP_VERSION = "0.25";
   $("verLab").textContent = "月账本 " + APP_VERSION;
   let swReg = null, updReady = null;
   if("serviceWorker" in navigator){
